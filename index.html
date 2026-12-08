@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Center of Gravity — where you're from, by the numbers</title>
+  <meta name="description" content="Add every place you've lived and visited. Find out where you're technically from.">
+
+  <!-- Favicon (class requirement) -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <!-- Fonts: Bitcount Single Light for the dotted display type, Iosevka Charon for everything else.
+       One link per family, so one bad URL can't break the other. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitcount+Single:wght@300&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iosevka+Charon:wght@400;500;700&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+  <!-- defer = run after the HTML has loaded (in this order: the city list first, then the app) -->
+  <script src="cities.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header">
+    <a href="#" class="logo">Center of Gravity</a>
+    <nav class="site-nav">
+      <button type="button" class="nav-link" id="open-popup">Edit places</button>
+      <a href="#about" class="nav-link">About</a>
+    </nav>
+  </header>
+
+
+  <main>
+
+    <!-- ============ HERO: MAP + CONSTELLATION ============ -->
+    <section class="hero" id="hero" aria-label="Your constellation">
+
+      <div class="map-wrap" id="map-wrap">
+        <!-- ONE svg holds both the dotted map and the stars, so they always line up.
+             Projection: equirectangular, 1200 × 480, longitude −180→180, latitude 84°N→60°S.
+             x = (lon + 180) × 1200 / 360      y = (84 − lat) × 1200 / 360 -->
+        <svg class="sky" id="sky" viewBox="0 0 1200 480" role="img"
+             aria-label="Constellation of every place you've lived and visited">
+
+          <!-- Glow recipes, used by style.css (filter: url(#…)).
+               Each one stacks blurred copies of a star under the sharp original = a soft bloom. -->
+          <defs>
+            <!-- homes + trips: 3 blurred copies, each made brighter (feFuncA slope),
+                 stacked under the sharp dot = bright core + soft bloom -->
+            <filter id="glow-star" x="-600%" y="-600%" width="1300%" height="1300%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b1"/>
+              <feComponentTransfer in="b1" result="core"><feFuncA type="linear" slope="2.4"/></feComponentTransfer>
+              <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b2"/>
+              <feComponentTransfer in="b2" result="mid"><feFuncA type="linear" slope="2.6"/></feComponentTransfer>
+              <feGaussianBlur in="SourceGraphic" stdDeviation="18" result="b3"/>
+              <feComponentTransfer in="b3" result="halo"><feFuncA type="linear" slope="2.2"/></feComponentTransfer>
+              <feMerge>
+                <feMergeNode in="halo"/><feMergeNode in="mid"/>
+                <feMergeNode in="core"/><feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+
+            <!-- the North Star: same idea, brighter and wider -->
+            <filter id="glow-north" x="-400%" y="-400%" width="900%" height="900%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b1"/>
+              <feComponentTransfer in="b1" result="core"><feFuncA type="linear" slope="3"/></feComponentTransfer>
+              <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b2"/>
+              <feComponentTransfer in="b2" result="mid"><feFuncA type="linear" slope="3"/></feComponentTransfer>
+              <feGaussianBlur in="SourceGraphic" stdDeviation="26" result="b3"/>
+              <feComponentTransfer in="b3" result="halo"><feFuncA type="linear" slope="3"/></feComponentTransfer>
+              <feMerge>
+                <feMergeNode in="halo"/><feMergeNode in="mid"/>
+                <feMergeNode in="core"/><feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+
+            <!-- the life path: a faint haze around a thin line (like the subway-map posters) -->
+            <filter id="glow-line" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="480">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="haze"/>
+              <feMerge><feMergeNode in="haze"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+
+            <!-- small glow for the dot charts inside the number cards -->
+            <filter id="glow-dot" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="b"/>
+              <feComponentTransfer in="b" result="bloom"><feFuncA type="linear" slope="1.8"/></feComponentTransfer>
+              <feMerge><feMergeNode in="bloom"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+
+            <!-- soft light pool behind each home star -->
+            <radialGradient id="halo">
+              <stop offset="0%"   stop-color="#fff" stop-opacity="0.35"/>
+              <stop offset="35%"  stop-color="#fff" stop-opacity="0.12"/>
+              <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Layer 1: the dotted world map (2,040 land dots on a 10px grid = every 3°).
+               Each "h0" is a zero-length line; CSS gives it a round cap, which draws a dot. -->
+          <g id="map" aria-hidden="true">
+            <path class="map-dots" d="M305 5h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M225 15h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m100 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m70 0h0m10 0h0m30 0h0m10 0h0m110 0h0m10 0h0m10 0h0m10 0h0M205 25h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m120 0h0m20 0h0m120 0h0m10 0h0m20 0h0m80 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m90 0h0m10 0h0m10 0h0M185 35h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m70 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m250 0h0m10 0h0m40 0h0m20 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0M65 45h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m140 0h0m10 0h0m10 0h0m10 0h0m10 0h0m80 0h0m20 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0M5 55h0m10 0h0m10 0h0m30 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m140 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M5 65h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m60 0h0m10 0h0m10 0h0m10 0h0m80 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M55 75h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m20 0h0m10 0h0m10 0h0m10 0h0m60 0h0m10 0h0m10 0h0m160 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M65 85h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m60 0h0m10 0h0m10 0h0m10 0h0m10 0h0m200 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0M55 95h0m10 0h0m90 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m170 0h0m10 0h0m10 0h0m30 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m70 0h0m10 0h0M165 105h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m150 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m50 0h0M175 115h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m170 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M185 125h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m180 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M185 135h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m190 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0M185 145h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m210 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0M195 155h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m230 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m30 0h0m10 0h0M195 165h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m230 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m90 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0m10 0h0m10 0h0m10 0h0m10 0h0M215 175h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m240 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0M215 185h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0m10 0h0m230 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M225 195h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m60 0h0m220 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M245 205h0m10 0h0m10 0h0m10 0h0m30 0h0m20 0h0m10 0h0m210 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0M255 215h0m10 0h0m10 0h0m20 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m170 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m50 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M265 225h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m230 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m70 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0m10 0h0m10 0h0m10 0h0m50 0h0M295 235h0m10 0h0m10 0h0m10 0h0m220 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m100 0h0m10 0h0m60 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m10 0h0M315 245h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m160 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m90 0h0m10 0h0m60 0h0m20 0h0m10 0h0m40 0h0m10 0h0m10 0h0M325 255h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m150 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m100 0h0m10 0h0m60 0h0m60 0h0m20 0h0M345 265h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m150 0h0m10 0h0m10 0h0m30 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m170 0h0m10 0h0m10 0h0m40 0h0m10 0h0M335 275h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m210 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m190 0h0m10 0h0m20 0h0m10 0h0m10 0h0m10 0h0m30 0h0M335 285h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m190 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m200 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m20 0h0m20 0h0m10 0h0m10 0h0M335 295h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m170 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m210 0h0m10 0h0m30 0h0m10 0h0m10 0h0m30 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M335 305h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m160 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m230 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m60 0h0m10 0h0m10 0h0m10 0h0M345 315h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m170 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m360 0h0m10 0h0M345 325h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m180 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0m260 0h0m10 0h0m10 0h0m10 0h0m20 0h0M355 335h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m180 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m250 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M365 345h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m180 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0m10 0h0m10 0h0m230 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M365 355h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m190 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m30 0h0m10 0h0m230 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M365 365h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m220 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m40 0h0m230 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M365 375h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m220 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m280 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M365 385h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m240 0h0m10 0h0m10 0h0m10 0h0m290 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M365 395h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m250 0h0m10 0h0m10 0h0m300 0h0m10 0h0m10 0h0m50 0h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0M355 405h0m10 0h0m10 0h0m10 0h0m10 0h0m10 0h0m660 0h0m10 0h0m10 0h0m10 0h0m90 0h0M355 415h0m10 0h0m10 0h0m10 0h0m10 0h0m690 0h0m90 0h0m10 0h0M355 425h0m10 0h0m10 0h0m10 0h0m700 0h0m80 0h0m10 0h0M355 435h0m10 0h0m10 0h0m790 0h0M345 445h0m10 0h0m10 0h0m10 0h0M355 455h0m10 0h0M365 465h0m10 0h0"/>
+          </g>
+
+          <!-- Layer 2: script.js draws your places into these three groups -->
+          <g id="sky-path"></g>    <!-- the line connecting every place in time order -->
+          <g id="sky-stars"></g>   <!-- one circle per place + home labels -->
+          <g id="sky-north"></g>   <!-- the North Star = the city you've lived in the longest -->
+        </svg>
+
+        <!-- Hover / tap tooltip (JavaScript moves it next to a star) -->
+        <div class="tooltip" id="tooltip" hidden>
+          <p class="tooltip-city" id="tooltip-city"></p>
+          <p class="tooltip-detail" id="tooltip-detail"></p>
+        </div>
+
+        <!-- on/off switch for the dotted map: ● = on, ○ = off (script.js keeps it in sync) -->
+        <button type="button" class="chip" id="toggle-outline" aria-pressed="true">● Map outline</button>
+      </div>
+
+      <p class="map-hint">tap a star for details</p> <!-- shown on mobile only (CSS) -->
+
+      <!-- Legend -->
+      <ul class="legend">
+        <li><span class="legend-dot legend-dot--home"></span>Homes</li>
+        <li><span class="legend-dot legend-dot--trip"></span>Travel destinations</li>
+        <li><span class="legend-star">✦</span>North Star = where you’ve lived the longest</li>
+        <li class="legend-note">star size = time spent</li>
+      </ul>
+
+      <!-- Timeline scrubber: one step = one month, from your first place to now.
+           JavaScript turns the slider value into a date and hides stars that haven't happened yet. -->
+      <div class="timeline">
+        <button type="button" class="play-btn" id="play" aria-label="Play timeline">▶</button>
+
+        <div class="timeline-track">
+          <label for="timeline" class="visually-hidden">Show places up to this month</label>
+          <input type="range" id="timeline" min="0" max="1" step="1" value="1">
+
+          <div class="timeline-ticks" id="timeline-ticks"></div>
+          <p class="hint"><span class="timeline-date" id="timeline-date">Now</span> · Drag to watch your constellation draw itself over time</p>
+        </div>
+      </div>
+
+      <a href="#numbers" class="scroll-cue">↓ your numbers</a>
+    </section>
+
+
+    <!-- ============ NUMBERS ============ -->
+    <!-- script.js fills in every value from your places -->
+    <section class="numbers" id="numbers" aria-labelledby="origin">
+
+      <p class="eyebrow">By the numbers</p>
+      <p class="origin-lead">Your North Star — where you’ve lived the longest</p>
+      <h2 class="origin" id="origin">Add a place</h2>
+      <p class="coords" id="north-star-coords">✦ Your North Star will be the city you’ve lived in the longest.</p>
+
+      <div class="cards">
+
+        <article class="card" id="card-roots">
+          <h3 class="card-label">Roots vs. footprints</h3>
+          <p class="card-value" id="value-roots">—</p>
+          <p class="card-desc" id="desc-roots">days living somewhere vs. days traveling</p>
+          <div class="card-viz" id="viz-roots"></div> <!-- 500-dot grid, each = 0.2% (JS) -->
+          <p class="viz-caption">● lived &nbsp; ○ traveled &nbsp; each dot = 0.2%</p>
+        </article>
+
+        <article class="card" id="card-countries">
+          <h3 class="card-label">Homes · countries</h3>
+          <p class="card-value" id="value-countries">—</p>
+          <p class="card-desc" id="desc-countries">cities you’ve called home · countries you’ve been to</p>
+          <div class="card-viz" id="viz-countries"></div> <!-- 195 dots, visited ones lit (JS) -->
+          <p class="viz-caption">each dot = one country</p>
+        </article>
+
+        <article class="card" id="card-furthest">
+          <h3 class="card-label">Furthest from home</h3>
+          <p class="card-value" id="value-furthest">—</p>
+          <p class="card-desc" id="desc-furthest">the furthest you’ve been from your North Star</p>
+          <div class="card-viz" id="viz-furthest"></div> <!-- North Star ✦ · · · · dot (JS) -->
+        </article>
+
+        <article class="card" id="card-timezone">
+          <h3 class="card-label">Average time zone</h3>
+          <p class="card-value" id="value-timezone">—</p>
+          <p class="card-desc">the time zone your life has been lived in, weighted by days</p>
+          <div class="card-viz" id="viz-timezone"></div> <!-- 24 dots, UTC−11 → +12, yours highlighted (JS) -->
+        </article>
+
+        <article class="card" id="card-moves">
+          <h3 class="card-label">Moves</h3>
+          <p class="card-value" id="value-moves">—</p>
+          <p class="card-desc" id="desc-moves">times you packed up and moved</p>
+          <div class="card-viz" id="viz-moves"></div> <!-- one dot per year, move years lit (JS) -->
+        </article>
+
+        <article class="card" id="card-distance">
+          <h3 class="card-label">Distance traveled</h3>
+          <p class="card-value" id="value-distance">—</p>
+          <p class="card-desc" id="desc-distance">every move and trip, added up</p>
+          <div class="card-viz" id="viz-distance"></div> <!-- Earth → Moon dotted line (JS) -->
+        </article>
+
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-outline" id="edit-places">Edit places</button>
+        <button type="button" class="btn btn-primary" id="save-image">Save as image</button>
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- ============ FOOTER / ABOUT ============ -->
+  <footer class="site-footer" id="about">
+    <p>
+      Center of Gravity finds your North Star — the city you’ve lived in the longest —
+      and maps every other place you’ve lived and visited around it, by the numbers.
+    </p>
+    <p class="credits">
+      Your places are saved only in this browser. City data: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0),
+      plus <a href="https://open-meteo.com/">Open-Meteo</a> search for smaller towns.
+    </p>
+  </footer>
+
+
+  <!-- ============ POPUP: ADD PLACES (full-bleed, blurred background) ============ -->
+  <!-- JavaScript shows/hides it with the Edit places buttons. -->
+  <div class="popup" id="popup" role="dialog" aria-modal="true" aria-labelledby="popup-title" hidden>
+    <div class="popup-inner">
+
+      <div class="popup-header">
+        <p class="eyebrow">Your places</p>
+        <button type="button" class="close-btn" id="close-popup" aria-label="Close">✕ <span class="close-text">Close</span></button>
+      </div>
+
+      <div class="popup-columns">
+
+        <!-- LEFT: the form -->
+        <form class="popup-form" id="place-form">
+          <h2 class="popup-title" id="popup-title">Where have<br>you been?</h2>
+          <p class="popup-intro">
+            Add every place you’ve lived and every place you’ve visited.
+            Your constellation is built from both — homes become bright stars, trips become faint ones.
+          </p>
+
+          <!-- Lived / Traveled toggle (two radio buttons styled as one pill) -->
+          <fieldset class="toggle">
+            <legend class="visually-hidden">Type of place</legend>
+            <input type="radio" name="type" id="type-lived" value="lived" checked>
+            <label for="type-lived">Lived</label>
+            <input type="radio" name="type" id="type-traveled" value="traveled">
+            <label for="type-traveled">Traveled</label>
+          </fieldset>
+
+          <label class="field-label" for="city-input">City</label>
+          <!-- custom search dropdown: script.js fills the list as you type -->
+          <div class="city-field">
+            <input type="text" class="field" id="city-input"
+                   placeholder="⌕  Search a city…" autocomplete="off" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="city-suggestions">
+            <ul class="suggestions" id="city-suggestions" role="listbox" aria-label="Matching cities" hidden></ul>
+          </div>
+
+          <!-- Shown when "Lived" is selected.
+               type="month" gives a month + year picker; its value looks like "2025-08". -->
+          <div class="field-row" id="lived-fields">
+            <div>
+              <label class="field-label" for="from-month">From (month)</label>
+              <input type="month" class="field" id="from-month" min="1900-01" max="2026-12">
+            </div>
+            <div>
+              <label class="field-label" for="to-month">To (month)</label>
+              <input type="month" class="field" id="to-month" min="1900-01" max="2026-12">
+            </div>
+          </div>
+
+          <!-- Shown when "Traveled" is selected (JavaScript swaps them) -->
+          <div class="field-row" id="traveled-fields" hidden>
+            <div>
+              <label class="field-label" for="trip-month">When (month)</label>
+              <input type="month" class="field" id="trip-month" min="1900-01" max="2026-12">
+            </div>
+            <div>
+              <label class="field-label" for="trip-days">Days</label>
+              <input type="number" class="field" id="trip-days" min="1" placeholder="5">
+            </div>
+          </div>
+
+          <p class="field-note">
+            Pick a month and year. Leave “To” empty if you still live there.
+            On “Traveled”, pick the month you went + number of days.
+          </p>
+
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+
+          <button type="submit" class="btn btn-outline btn-wide">+ Add place</button>
+        </form>
+
+        <!-- RIGHT: the lists (script.js builds the rows) -->
+        <div class="popup-lists">
+
+          <h3 class="list-label">Lived · <span id="lived-count">0 stays</span></h3>
+          <ul class="place-list" id="lived-list"></ul>
+
+          <h3 class="list-label">Traveled · <span id="traveled-count">0 trips</span></h3>
+          <ul class="place-list" id="traveled-list"></ul>
+        </div>
+
+      </div>
+
+      <div class="popup-footer">
+        <div class="popup-meta">
+          <button type="button" class="text-btn" id="load-example">Load example</button>
+          <button type="button" class="text-btn" id="clear-all">Clear all</button>
+        </div>
+        <div class="popup-actions">
+          <button type="button" class="btn btn-outline" id="cancel-popup">Cancel</button>
+          <button type="button" class="btn btn-primary" id="find-center">Find my center →</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
